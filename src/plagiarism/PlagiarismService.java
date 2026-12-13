@@ -10,6 +10,8 @@ import models.Submission;
 
 import plagiarism.algorithms.SimilarityAlgorithm;
 import plagiarism.algorithms.LCSSimilarityAlgorithm;
+import plagiarism.algorithms.JaccardSimilarityAlgorithm;
+import plagiarism.algorithms.LevenshteinSimilarityAlgorithm;
 
 import plagiarism.tokenizers.CodeTokenizer;
 import plagiarism.tokenizers.JavaCodeTokenizer;
@@ -21,14 +23,24 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
     private final PlagiarismAnalyzer analyzer;
 
     public PlagiarismService() {
+        this(new JavaCodeTokenizer(), new SimilarityAlgorithm() {
+            private final List<SimilarityAlgorithm> algorithms = List.of(
+                    new LCSSimilarityAlgorithm(),
+                    new JaccardSimilarityAlgorithm(),
+                    new LevenshteinSimilarityAlgorithm());
 
-        this.tokenizer = new JavaCodeTokenizer();
-        this.algorithm = new LCSSimilarityAlgorithm();
+            @Override
+            public double computeSimilarity(TokenSequence seqA, TokenSequence seqB) {
+                return algorithms.stream()
+                        .mapToDouble(algorithm -> algorithm.computeSimilarity(seqA, seqB))
+                        .average().orElse(0.0);
+            }
 
-        this.analyzer = new PlagiarismAnalyzer(
-                tokenizer,
-                algorithm
-        );
+            @Override
+            public String getAlgorithmName() {
+                return "Average of LCS, Jaccard and Levenshtein";
+            }
+        });
     }
 
     public PlagiarismService(
