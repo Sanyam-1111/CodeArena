@@ -9,42 +9,29 @@ public class JaccardSimilarityAlgorithm implements SimilarityAlgorithm {
 
     @Override
     public double computeSimilarity(TokenSequence seqA, TokenSequence seqB) {
-
         if (seqA == null || seqB == null) {
-            throw new IllegalArgumentException(
-                    "Token sequences cannot be null."
-            );
+            throw new IllegalArgumentException("Token sequences cannot be null.");
         }
 
-        Set<String> tokensA = getTokenValues(seqA);
-        Set<String> tokensB = getTokenValues(seqB);
-
-        Set<String> commonTokens = new HashSet<>(tokensA);
-        commonTokens.retainAll(tokensB);
-
-        Set<String> allTokens = new HashSet<>(tokensA);
-        allTokens.addAll(tokensB);
-
-        if (allTokens.isEmpty()) {
-            return 0.0;
-        }
-
-        return (commonTokens.size() * 100.0) / allTokens.size();
+        Set<String> valuesA = tokenValues(seqA);
+        Set<String> valuesB = tokenValues(seqB);
+        int sizeA = valuesA.size();
+        valuesA.retainAll(valuesB);
+        int common = valuesA.size();
+        int union = sizeA + valuesB.size() - common;
+        return union == 0 ? 0.0 : common * 100.0 / union;
     }
 
-    private Set<String> getTokenValues(TokenSequence sequence) {
-
+    private Set<String> tokenValues(TokenSequence sequence) {
         Set<String> values = new HashSet<>();
-
         for (Token token : sequence.getTokens()) {
             values.add(token.getValue());
         }
-
         return values;
     }
 
     @Override
     public String getAlgorithmName() {
-        return "Jaccard Similarity";
+        return "Jaccard";
     }
 }
