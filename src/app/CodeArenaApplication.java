@@ -137,6 +137,8 @@ public class CodeArenaApplication {
                 }
             } catch (IllegalArgumentException e) {
                 System.out.println(e.getMessage());
+            } catch (IllegalStateException e) {
+                System.out.println(e.getMessage());
             }
         }
         System.out.println("Exiting CodeArena.");
