@@ -54,6 +54,7 @@ public class CodeArenaWebServer {
     private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     public static void main(String[] args) throws Exception {
+        database.SchemaInitializer.initialize();
         CodeArenaWebServer application = new CodeArenaWebServer();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8081), 0);
         server.setExecutor(Executors.newSingleThreadExecutor());
@@ -319,15 +320,17 @@ public class CodeArenaWebServer {
             sendJson(exchange, 200, values);
             return;
         }
-        if (path.equals("/api/plagiarism") && method.equals("GET")) {
+        if (path.equals("/api/plagiarism") && (method.equals("GET") || method.equals("POST"))) {
             int contestId = integer(params, "contestId");
             int problemId = integer(params, "problemId");
             double threshold = decimal(params, "threshold");
             if (Double.isNaN(threshold) || Double.isInfinite(threshold)) {
                 throw new IllegalArgumentException("Threshold must be between 0 and 100.");
             }
-            PlagiarismReport report = plagiarismService.analyzeProblemSubmissions(
-                    submissionService.getAllSubmissions(), contestId, problemId, threshold);
+            List<Submission> submissions = submissionService.getAllSubmissions();
+            PlagiarismReport report = method.equals("POST")
+                    ? plagiarismService.analyzeAndSaveProblemSubmissions(submissions, contestId, problemId, threshold)
+                    : plagiarismService.analyzeProblemSubmissions(submissions, contestId, problemId, threshold);
             List<Object> matches = new ArrayList<>();
             for (SimilarityMatch match : report.getMatches()) {
                 matches.add(object(

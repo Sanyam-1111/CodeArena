@@ -309,7 +309,7 @@ $('#plagiarism-form').addEventListener('submit',async event=>{
   const form=event.currentTarget;
   const values=formObject(form);
   try{
-    const report=await api(`/api/plagiarism?${new URLSearchParams(values)}`);
+    const report=await api('/api/plagiarism',values);
     $('#plagiarism-placeholder').classList.add('hidden');
     const target=$('#plagiarism-report');
     target.classList.remove('hidden');

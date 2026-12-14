@@ -380,7 +380,7 @@ public class CodeArenaApplication {
         int contestId = readInt(scanner, "Contest ID: ");
         int problemId = readInt(scanner, "Problem ID: ");
         double threshold = readDouble(scanner, "Similarity threshold percent (0-100): ");
-        plagiarismService.analyzeProblemSubmissions(
+        plagiarismService.analyzeAndSaveProblemSubmissions(
                 submissionService.getAllSubmissions(), contestId, problemId, threshold).displayReport();
     }
 

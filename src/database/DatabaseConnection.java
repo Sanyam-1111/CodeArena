@@ -11,7 +11,7 @@ public class DatabaseConnection {
     private static final String DB_USER =
             System.getenv().getOrDefault("DB_USER", "root");
     private static final String DB_PASSWORD =
-            System.getenv().getOrDefault("DB_PASSWORD", "darsh90345");
+            System.getenv().getOrDefault("DB_PASSWORD", "yr_pass_here");
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);

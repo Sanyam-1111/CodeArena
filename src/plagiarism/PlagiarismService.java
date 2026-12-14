@@ -3,6 +3,7 @@ package plagiarism;
 import java.util.ArrayList;
 import java.util.List;
 
+import database.ReportRepository;
 import models.TokenSequence;
 import models.SimilarityMatch;
 import models.PlagiarismReport;
@@ -123,6 +124,14 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
         return new PlagiarismReport(matches);
     }
 
+    public PlagiarismReport analyzeAndSaveProblemSubmissions(
+            List<Submission> submissions, int contestId, int problemId, double threshold) {
+        PlagiarismReport report = analyzeProblemSubmissions(submissions, contestId, problemId, threshold);
+        new ReportRepository().saveFlaggedMatches(
+                report.getMatches().stream().filter(SimilarityMatch::isReviewRecommended).toList());
+        return report;
+    }
+
     public PlagiarismReport analyzeProblemSubmissions(
             List<Submission> submissions,
             int contestId,
@@ -131,7 +140,7 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
         if (submissions == null || contestId <= 0 || problemId <= 0) {
             throw new IllegalArgumentException("Submissions and positive contest and problem IDs are required.");
         }
-        if (threshold < 0 || threshold > 100) {
+        if (!Double.isFinite(threshold) || threshold < 0 || threshold > 100) {
             throw new IllegalArgumentException("Threshold must be between 0 and 100.");
         }
 

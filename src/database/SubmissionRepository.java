@@ -1,5 +1,6 @@
 package database;
 
+import models.EvaluationResult;
 import models.Submission;
 
 import java.sql.Connection;
@@ -10,8 +11,13 @@ import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 
-/** JDBC persistence for source submissions. Source is stored in the database text column. */
+/** JDBC persistence for submissions and their evaluation results. */
 public class SubmissionRepository {
+    private static final String SELECT_SUBMISSIONS =
+            "SELECT s.submission_id, s.student_id, s.contest_id, s.problem_id, s.source_code, s.submission_time, "
+            + "e.submission_id AS evaluated_submission_id, e.total_test_cases, e.passed_test_cases, "
+            + "e.failed_test_cases, e.score, e.status, e.evaluation_time "
+            + "FROM submissions s LEFT JOIN evaluation_results e ON e.submission_id = s.submission_id";
 
     public Submission save(Submission submission) {
         // The join also prevents attaching a valid problem to the wrong contest.
@@ -37,8 +43,31 @@ public class SubmissionRepository {
         return null;
     }
 
+    public boolean saveEvaluationResult(int submissionId, EvaluationResult result) {
+        String sql = "INSERT INTO evaluation_results (submission_id, total_test_cases, passed_test_cases, "
+                + "failed_test_cases, score, status, evaluation_time) VALUES (?, ?, ?, ?, ?, ?, ?) AS incoming "
+                + "ON DUPLICATE KEY UPDATE total_test_cases = incoming.total_test_cases, "
+                + "passed_test_cases = incoming.passed_test_cases, failed_test_cases = incoming.failed_test_cases, "
+                + "score = incoming.score, status = incoming.status, evaluation_time = incoming.evaluation_time";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, submissionId);
+            statement.setInt(2, result.getTotalTestCases());
+            statement.setInt(3, result.getPassedTestCases());
+            statement.setInt(4, result.getFailedTestCases());
+            statement.setDouble(5, result.getScore());
+            statement.setString(6, result.getStatus());
+            statement.setLong(7, result.getEvaluationTime());
+            statement.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Could not save evaluation result: " + e.getMessage());
+            return false;
+        }
+    }
+
     public Submission findById(int submissionId) {
-        String sql = "SELECT submission_id, student_id, contest_id, problem_id, source_code, submission_time FROM submissions WHERE submission_id = ?";
+        String sql = SELECT_SUBMISSIONS + " WHERE s.submission_id = ?";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, submissionId);
@@ -53,7 +82,7 @@ public class SubmissionRepository {
 
     public ArrayList<Submission> findAll() {
         ArrayList<Submission> submissions = new ArrayList<>();
-        String sql = "SELECT submission_id, student_id, contest_id, problem_id, source_code, submission_time FROM submissions ORDER BY submission_id";
+        String sql = SELECT_SUBMISSIONS + " ORDER BY s.submission_id";
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
@@ -65,8 +94,15 @@ public class SubmissionRepository {
     }
 
     private Submission mapRow(ResultSet result) throws SQLException {
-        return new Submission(result.getInt("submission_id"), result.getInt("student_id"),
+        Submission submission = new Submission(result.getInt("submission_id"), result.getInt("student_id"),
                 result.getInt("contest_id"), result.getInt("problem_id"), result.getString("source_code"),
                 LocalDateTime.parse(result.getString("submission_time")));
+        if (result.getObject("evaluated_submission_id") != null) {
+            submission.setEvaluationResult(new EvaluationResult(
+                    result.getInt("total_test_cases"), result.getInt("passed_test_cases"),
+                    result.getInt("failed_test_cases"), result.getDouble("score"),
+                    result.getString("status"), result.getLong("evaluation_time")));
+        }
+        return submission;
     }
 }

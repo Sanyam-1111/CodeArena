@@ -84,3 +84,12 @@ CREATE TABLE IF NOT EXISTS evaluation_results (
     evaluation_time INTEGER NOT NULL,
     FOREIGN KEY (submission_id) REFERENCES submissions(submission_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS reports (
+    submission_id_a INTEGER NOT NULL,
+    submission_id_b INTEGER NOT NULL,
+    similarity_percent REAL NOT NULL,
+    PRIMARY KEY (submission_id_a, submission_id_b),
+    FOREIGN KEY (submission_id_a) REFERENCES submissions(submission_id) ON DELETE CASCADE,
+    FOREIGN KEY (submission_id_b) REFERENCES submissions(submission_id) ON DELETE CASCADE
+);

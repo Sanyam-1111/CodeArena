@@ -85,6 +85,16 @@ public class SchemaInitializer {
                 "FOREIGN KEY (submission_id) REFERENCES submissions(submission_id) ON DELETE CASCADE" +
                 ");";
 
+        String createReports =
+                "CREATE TABLE IF NOT EXISTS reports (" +
+                "submission_id_a INT NOT NULL, " +
+                "submission_id_b INT NOT NULL, " +
+                "similarity_percent DOUBLE NOT NULL, " +
+                "PRIMARY KEY (submission_id_a, submission_id_b), " +
+                "FOREIGN KEY (submission_id_a) REFERENCES submissions(submission_id) ON DELETE CASCADE, " +
+                "FOREIGN KEY (submission_id_b) REFERENCES submissions(submission_id) ON DELETE CASCADE" +
+                ");";
+
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
             stmt.execute(createStudents);
@@ -94,6 +104,7 @@ public class SchemaInitializer {
             stmt.execute(createTestCases);
             stmt.execute(createSubmissions);
             stmt.execute(createEvaluationResults);
+            stmt.execute(createReports);
         } catch (SQLException e) {
             System.out.println("Database initialization failed: " + e.getMessage());
         }

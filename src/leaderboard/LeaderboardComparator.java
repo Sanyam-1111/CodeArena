@@ -12,6 +12,11 @@ public class LeaderboardComparator implements Comparator<LeaderboardEntry> {
             return scoreComparison;
         }
 
+        int evaluationTimeComparison = Double.compare(a.getEvaluationTimeMs(), b.getEvaluationTimeMs());
+        if (evaluationTimeComparison != 0) {
+            return evaluationTimeComparison;
+        }
+
         return a.getSubmissionTime().compareTo(b.getSubmissionTime());
     }
 }

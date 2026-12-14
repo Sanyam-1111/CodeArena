@@ -68,12 +68,10 @@ public class SubmissionService {
     }
 
     public boolean attachEvaluationResult(int submissionId, EvaluationResult result) {
-        Submission submission = getSubmissionById(submissionId);
-        if (submission == null || result == null) {
+        if (submissionId <= 0 || result == null) {
             return false;
         }
-        submission.setEvaluationResult(result);
-        return true;
+        return submissionRepository.saveEvaluationResult(submissionId, result);
     }
 
     public EvaluationResult evaluateSubmission(int submissionId,
@@ -90,7 +88,9 @@ public class SubmissionService {
         }
 
         EvaluationResult result = evaluationService.evaluateSubmission(testCases, actualOutputs);
-        submission.setEvaluationResult(result);
+        if (!attachEvaluationResult(submissionId, result)) {
+            throw new IllegalStateException("Evaluation result could not be saved.");
+        }
         return result;
     }
 
