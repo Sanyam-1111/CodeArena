@@ -34,6 +34,7 @@ public class CodeArenaApplication {
     private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public static void run() {
+        database.SchemaInitializer.initialize();
         new CodeArenaApplication().runMenu();
     }
 
