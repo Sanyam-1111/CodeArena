@@ -4,3 +4,4 @@ public class Main {
         app.CodeArenaApplication.run();
     }
 }
+
