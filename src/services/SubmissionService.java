@@ -3,12 +3,12 @@ package services;
 import contest.ContestManager;
 import contest.Problem;
 import contest.ProblemManager;
+import database.SubmissionRepository;
 import models.EvaluationResult;
 import models.Submission;
 import models.TestCase;
 import student.StudentService;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 
 public class SubmissionService {
@@ -17,8 +17,7 @@ public class SubmissionService {
     private final ContestManager contestManager;
     private final ProblemManager problemManager;
     private final EvaluationService evaluationService;
-    private final ArrayList<Submission> submissions;
-    private int nextSubmissionId;
+    private final SubmissionRepository submissionRepository = new SubmissionRepository();
 
     public SubmissionService(StudentService studentService,
                              ContestManager contestManager,
@@ -32,8 +31,6 @@ public class SubmissionService {
         this.contestManager = contestManager;
         this.problemManager = problemManager;
         this.evaluationService = evaluationService;
-        this.submissions = new ArrayList<>();
-        this.nextSubmissionId = 1;
     }
 
     public Submission createSubmission(int studentId, int contestId,
@@ -51,27 +48,30 @@ public class SubmissionService {
         if (problem.getContestId() != contestId) {
             throw new IllegalArgumentException("Problem does not belong to the specified contest.");
         }
+        if (sourceCode == null || sourceCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Source code cannot be empty.");
+        }
 
-        Submission submission = new Submission(
-                nextSubmissionId,
+        Submission draft = new Submission(
+                1,
                 studentId,
                 contestId,
                 problemId,
                 sourceCode,
-                LocalDateTime.now()
+                java.time.LocalDateTime.now()
         );
-        submissions.add(submission);
-        nextSubmissionId++;
-        return submission;
+        Submission saved = submissionRepository.save(draft);
+        if (saved == null) {
+            throw new IllegalStateException("Submission could not be saved. Check the database and referenced records.");
+        }
+        return saved;
     }
 
     public boolean attachEvaluationResult(int submissionId, EvaluationResult result) {
-        Submission submission = getSubmissionById(submissionId);
-        if (submission == null || result == null) {
+        if (submissionId <= 0 || result == null) {
             return false;
         }
-        submission.setEvaluationResult(result);
-        return true;
+        return submissionRepository.saveEvaluationResult(submissionId, result);
     }
 
     public EvaluationResult evaluateSubmission(int submissionId,
@@ -81,32 +81,30 @@ public class SubmissionService {
             throw new IllegalArgumentException("Submission not found.");
         }
         Problem problem = problemManager.getProblemById(submission.getProblemId());
+        if (problem == null) throw new IllegalArgumentException("Submission problem no longer exists.");
         ArrayList<TestCase> testCases = problemManager.getTestCasesForProblem(problem.getProblemId());
         if (testCases.isEmpty()) {
             throw new IllegalArgumentException("Problem has no test cases.");
         }
 
         EvaluationResult result = evaluationService.evaluateSubmission(testCases, actualOutputs);
-        submission.setEvaluationResult(result);
+        if (!attachEvaluationResult(submissionId, result)) {
+            throw new IllegalStateException("Evaluation result could not be saved.");
+        }
         return result;
     }
 
     public Submission getSubmissionById(int submissionId) {
-        for (Submission submission : submissions) {
-            if (submission.getSubmissionId() == submissionId) {
-                return submission;
-            }
-        }
-        return null;
+        return submissionId <= 0 ? null : submissionRepository.findById(submissionId);
     }
 
     public ArrayList<Submission> getAllSubmissions() {
-        return new ArrayList<>(submissions);
+        return submissionRepository.findAll();
     }
 
     public ArrayList<Submission> getSubmissionsForProblem(int contestId, int problemId) {
         ArrayList<Submission> matchingSubmissions = new ArrayList<>();
-        for (Submission submission : submissions) {
+        for (Submission submission : getAllSubmissions()) {
             if (submission.getContestId() == contestId
                     && submission.getProblemId() == problemId) {
                 matchingSubmissions.add(submission);

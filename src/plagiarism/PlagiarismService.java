@@ -3,6 +3,7 @@ package plagiarism;
 import java.util.ArrayList;
 import java.util.List;
 
+import database.ReportRepository;
 import models.TokenSequence;
 import models.SimilarityMatch;
 import models.PlagiarismReport;
@@ -10,6 +11,8 @@ import models.Submission;
 
 import plagiarism.algorithms.SimilarityAlgorithm;
 import plagiarism.algorithms.LCSSimilarityAlgorithm;
+import plagiarism.algorithms.JaccardSimilarityAlgorithm;
+import plagiarism.algorithms.LevenshteinSimilarityAlgorithm;
 
 import plagiarism.tokenizers.CodeTokenizer;
 import plagiarism.tokenizers.JavaCodeTokenizer;
@@ -21,14 +24,24 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
     private final PlagiarismAnalyzer analyzer;
 
     public PlagiarismService() {
+        this(new JavaCodeTokenizer(), new SimilarityAlgorithm() {
+            private final List<SimilarityAlgorithm> algorithms = List.of(
+                    new LCSSimilarityAlgorithm(),
+                    new JaccardSimilarityAlgorithm(),
+                    new LevenshteinSimilarityAlgorithm());
 
-        this.tokenizer = new JavaCodeTokenizer();
-        this.algorithm = new LCSSimilarityAlgorithm();
+            @Override
+            public double computeSimilarity(TokenSequence seqA, TokenSequence seqB) {
+                return algorithms.stream()
+                        .mapToDouble(algorithm -> algorithm.computeSimilarity(seqA, seqB))
+                        .average().orElse(0.0);
+            }
 
-        this.analyzer = new PlagiarismAnalyzer(
-                tokenizer,
-                algorithm
-        );
+            @Override
+            public String getAlgorithmName() {
+                return "Average of LCS, Jaccard and Levenshtein";
+            }
+        });
     }
 
     public PlagiarismService(
@@ -111,6 +124,14 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
         return new PlagiarismReport(matches);
     }
 
+    public PlagiarismReport analyzeAndSaveProblemSubmissions(
+            List<Submission> submissions, int contestId, int problemId, double threshold) {
+        PlagiarismReport report = analyzeProblemSubmissions(submissions, contestId, problemId, threshold);
+        new ReportRepository().saveFlaggedMatches(
+                report.getMatches().stream().filter(SimilarityMatch::isReviewRecommended).toList());
+        return report;
+    }
+
     public PlagiarismReport analyzeProblemSubmissions(
             List<Submission> submissions,
             int contestId,
@@ -119,7 +140,7 @@ public class PlagiarismService implements CodeTokenizer, SimilarityAlgorithm {
         if (submissions == null || contestId <= 0 || problemId <= 0) {
             throw new IllegalArgumentException("Submissions and positive contest and problem IDs are required.");
         }
-        if (threshold < 0 || threshold > 100) {
+        if (!Double.isFinite(threshold) || threshold < 0 || threshold > 100) {
             throw new IllegalArgumentException("Threshold must be between 0 and 100.");
         }
 

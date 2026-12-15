@@ -34,6 +34,7 @@ public class CodeArenaApplication {
     private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public static void run() {
+        database.SchemaInitializer.initialize();
         new CodeArenaApplication().runMenu();
     }
 
@@ -135,6 +136,8 @@ public class CodeArenaApplication {
                         System.out.println("Invalid option.");
                 }
             } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage());
+            } catch (IllegalStateException e) {
                 System.out.println(e.getMessage());
             }
         }
@@ -377,7 +380,7 @@ public class CodeArenaApplication {
         int contestId = readInt(scanner, "Contest ID: ");
         int problemId = readInt(scanner, "Problem ID: ");
         double threshold = readDouble(scanner, "Similarity threshold percent (0-100): ");
-        plagiarismService.analyzeProblemSubmissions(
+        plagiarismService.analyzeAndSaveProblemSubmissions(
                 submissionService.getAllSubmissions(), contestId, problemId, threshold).displayReport();
     }
 

@@ -10,21 +10,22 @@ public class ContestRegistration {
     private LocalDateTime registrationDate;
     private String registrationStatus;
 
-    public ContestRegistration(int registrationId, int contestId,
-                               int studentId) {
+    public ContestRegistration(int registrationId, int contestId, int studentId) {
+        this(registrationId, contestId, studentId, LocalDateTime.now(), "Registered");
+    }
 
+    public ContestRegistration(int registrationId, int contestId, int studentId, LocalDateTime registrationDate, String registrationStatus) {
         if (registrationId <= 0 || contestId <= 0 || studentId <= 0) {
-            throw new IllegalArgumentException(
-                "IDs must be greater than zero."
-            );
+            throw new IllegalArgumentException("IDs must be greater than zero.");
         }
-
         this.registrationId = registrationId;
         this.contestId = contestId;
         this.studentId = studentId;
-        this.registrationDate = LocalDateTime.now();
-        this.registrationStatus = "Registered";
+        this.registrationDate = registrationDate;
+        setRegistrationStatus(registrationStatus);
     }
+
+    
 
     public int getRegistrationId() {
         return registrationId;
